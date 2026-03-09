@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>공연장 대관 일정</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+        "Noto Sans KR", "Segoe UI", sans-serif;
+      background: #f7f8fa;
+      color: #222;
+    }
+
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    .hero {
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      line-height: 1.25;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+      margin-bottom: 20px;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button,
+    select,
+    a.cta {
+      border: 1px solid #ddd;
+      background: #fff;
+      color: #222;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    button:hover,
+    select:hover,
+    a.cta:hover {
+      border-color: #999;
+    }
+
+    button.primary,
+    a.cta.primary {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      font-size: 14px;
+      color: #555;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot.available { background: #22c55e; }
+    .dot.pending { background: #f59e0b; }
+    .dot.booked { background: #ef4444; }
+
+    .months {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .month-card {
+      background: #fff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+      min-width: 0;
+    }
+
+    .month-head {
+      padding: 18px 18px 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .month-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      padding: 12px;
+      gap: 8px;
+    }
+
+    .weekday {
+      font-size: 12px;
+      color: #777;
+      text-align: center;
+      padding: 6px 0;
+      font-weight: 600;
+    }
+
+    .day {
+      min-height: 120px;
+      border: 1px solid #f0f0f0;
+      border-radius: 14px;
+      padding: 8px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .day.other-month {
+      background: #fafafa;
+      color: #bbb;
+    }
+
+    .day.today {
+      outline: 2px solid #111827;
+      outline-offset: -2px;
+    }
+
+    .day-number {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .event {
+      border-radius: 10px;
+      padding: 6px 7px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #fff;
+      cursor: pointer;
+      overflow: hidden;
+      word-break: keep-all;
+    }
+
+    .event.available { background: #22c55e; }
+    .event.pending { background: #f59e0b; }
+    .event.booked { background: #ef4444; }
+
+    .event small {
+      display: block;
+      opacity: 0.9;
+      margin-top: 2px;
+      font-size: 11px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 24px;
+    }
+
+    .info-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    }
+
+    .info-card h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .info-card p {
+      margin: 0 0 8px;
+      color: #555;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .contact {
+      background: #111827;
+      color: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      margin-top: 24px;
+    }
+
+    .contact h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+
+    .contact p {
+      margin: 0 0 8px;
+      color: rgba(255, 255, 255, 0.9);
+      line-height: 1.6;
+    }
+
+    .contact-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal h3 {
+      margin: 0 0 12px;
+      font-size: 22px;
+    }
+
+    .modal p {
+      margin: 0 0 8px;
+      color: #444;
+      line-height: 1.55;
+    }
+
+    .modal .actions {
+      margin-top: 18px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .empty-message {
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+      color: #666;
+      margin-top: 18px;
+      display: none;
+    }
+
+    @media (max-width: 1100px) {
+      .months,
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .day {
+        min-height: 110px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero h1 {
+        font-size: 24px;
+      }
+
+      .calendar-grid {
+        gap: 6px;
+        padding: 10px;
+      }
+
+      .day {
+        min-height: 92px;
+        padding: 6px;
+      }
+
+      .event {
+        font-size: 11px;
+        padding: 5px 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>🎭 공연장 대관 안내 및 통합 일정</h1>
+      <p>
+        3개 공연장의 향후 3개월 대관 현황을 한 페이지에서 확인하실 수 있습니다.
+        공연, 팬미팅, 쇼케이스, 기업행사, 촬영 등 다양한 형태의 대관이 가능합니다.
+      </p>
+    </section>
+
+    <section class="toolbar">
+      <div class="toolbar-left">
+        <button id="prevBtn">← 이전 3개월</button>
+        <button id="todayBtn" class="primary">현재 3개월</button>
+        <button id="nextBtn">다음 3개월 →</button>
+      </div>
+
+      <div class="toolbar-right">
+        <select id="venueFilter">
+          <option value="ALL">전체 공연장</option>
+          <option value="Hall A">Hall A</option>
+          <option value="Hall B">Hall B</option>
+          <option value="Hall C">Hall C</option>
+        </select>
+
+        <select id="statusFilter">
+          <option value="ALL">전체 상태</option>
+          <option value="available">대관가능</option>
+          <option value="pending">협의중</option>
+          <option value="booked">예약확정</option>
+        </select>
+
+        <a class="cta primary" href="mailto:rental@company.com">대관 문의</a>
+      </div>
+    </section>
+
+    <div class="legend">
+      <span><i class="dot available"></i> 대관가능</span>
+      <span><i class="dot pending"></i> 협의중</span>
+      <span><i class="dot booked"></i> 예약확정</span>
+    </div>
+
+    <section id="months" class="months"></section>
+    <div id="emptyMessage" class="empty-message">
+      현재 선택한 조건에 해당하는 일정이 없습니다.
+    </div>
+
+    <section class="info-grid">
+      <article class="info-card">
+        <h3>Hall A</h3>
+        <p>좌석: 1,200석</p>
+        <p>용도: 콘서트 / 대형 팬미팅 / 뮤지컬</p>
+        <p>특징: 대형 무대, 집중 조명, 메인 이벤트 적합</p>
+      </article>
+
+      <article class="info-card">
+        <h3>Hall B</h3>
+        <p>좌석: 500석</p>
+        <p>용도: 연극 / 쇼케이스 / 브랜드 행사</p>
+        <p>특징: 중형 규모, 무대 활용성 우수</p>
+      </article>
+
+      <article class="info-card">
+        <h3>Hall C</h3>
+        <p>좌석: 200석</p>
+        <p>용도: 소규모 공연 / 리딩 / 기업 세션</p>
+        <p>특징: 프라이빗 행사, 실험적 프로그램 적합</p>
+      </article>
+    </section>
+
+    <section class="contact">
+      <h2>대관 문의</h2>
+      <p>일정 협의, 투어, 대관료 문의는 아래 채널로 접수해 주세요.</p>
+      <p>이메일: rental@company.com</p>
+      <p>전화: 02-0000-0000</p>
+
+      <div class="contact-actions">
+        <a class="cta" href="mailto:rental@company.com">이메일 문의</a>
+        <a class="cta" href="https://forms.gle/your-form-link" target="_blank" rel="noopener noreferrer">대관 문의 폼</a>
+      </div>
+    </section>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="modalTitle"></h3>
+      <p id="modalVenue"></p>
+      <p id="modalDate"></p>
+      <p id="modalStatus"></p>
+      <p id="modalType"></p>
+      <p id="modalDesc"></p>
+
+      <div class="actions">
+        <button id="closeModal">닫기</button>
+        <a class="cta primary" href="mailto:rental@company.com">문의하기</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const venueInfo = {
+      "Hall A": {
+        colorClass: "available"
+      },
+      "Hall B": {
+        colorClass: "pending"
+      },
+      "Hall C": {
+        colorClass: "booked"
+      }
+    };
+
+    // 샘플 데이터
+    // 실제 운영 시 이 배열만 수정하면 됩니다.
+    const schedules = [
+      {
+        title: "뮤지컬 셋업 가능",
+        venue: "Hall A",
+        status: "available",
+        type: "공연",
+        start: "2026-03-12",
+        end: "2026-03-14",
+        desc: "3일 연속 대관 가능. 무대 셋업 및 리허설 포함 협의 가능."
+      },
+      {
+        title: "K-POP 팬미팅 협의중",
+        venue: "Hall A",
+        status: "pending",
+        type: "팬미팅",
+        start: "2026-03-20",
+        end: "2026-03-21",
+        desc: "세부 일정 및 부대시설 협의 진행 중."
+      },
+      {
+        title: "브랜드 런칭 행사 확정",
+        venue: "Hall B",
+        status: "booked",
+        type: "기업행사",
+        start: "2026-03-18",
+        end: "2026-03-18",
+        desc: "전관 사용 확정."
+      },
+      {
+        title: "소극장 낭독공연 가능",
+        venue: "Hall C",
+        status: "available",
+        type: "공연",
+        start: "2026-03-25",
+        end: "2026-03-27",
+        desc: "낭독공연, 리딩, 토크형 행사 적합."
+      },
+      {
+        title: "콘서트 대관 가능",
+        venue: "Hall A",
+        status: "available",
+        type: "공연",
+        start: "2026-04-03",
+        end: "2026-04-05",
+        desc: "주말 포함 사용 가능."
+      },
+      {
+        title: "패션 브랜드 쇼케이스",
+        venue: "Hall B",
+        status: "pending",
+        type: "기업행사",
+        start: "2026-04-09",
+        end: "2026-04-10",
+        desc: "무대 연출 및 라이브 송출 협의 중."
+      },
+      {
+        title: "독립음악 라이브 확정",
+        venue: "Hall C",
+        status: "booked",
+        type: "공연",
+        start: "2026-04-12",
+        end: "2026-04-12",
+        desc: "소규모 라이브 공연."
+      },
+      {
+        title: "촬영 대관 가능",
+        venue: "Hall B",
+        status: "available",
+        type: "촬영",
+        start: "2026-04-22",
+        end: "2026-04-23",
+        desc: "광고, 인터뷰, 영상 촬영 가능."
+      },
+      {
+        title: "기업 타운홀 예약확정",
+        venue: "Hall A",
+        status: "booked",
+        type: "기업행사",
+        start: "2026-05-06",
+        end: "2026-05-06",
+        desc: "사전 답사 완료."
+      },
+      {
+        title: "쇼케이스 가능",
+        venue: "Hall B",
+        status: "available",
+        type: "팬미팅",
+        start: "2026-05-14",
+        end: "2026-05-15",
+        desc: "음향, 조명 패키지 별도 협의."
+      },
+      {
+        title: "연습 대관 협의중",
+        venue: "Hall C",
+        status: "pending",
+        type: "리허설",
+        start: "2026-05-19",
+        end: "2026-05-21",
+        desc: "리허설 중심 대관 협의 중."
+      },
+      {
+        title: "중극장 행사 가능",
+        venue: "Hall B",
+        status: "available",
+        type: "기업행사",
+        start: "2026-05-28",
+        end: "2026-05-29",
+        desc: "세미나, 브랜드 행사, 컨퍼런스 적합."
+      }
+    ];
+
+    const statusLabelMap = {
+      available: "대관가능",
+      pending: "협의중",
+      booked: "예약확정"
+    };
+
+    const weekdayLabels = ["일", "월", "화", "수", "목", "금", "토"];
+
+    const monthsEl = document.getElementById("months");
+    const emptyMessageEl = document.getElementById("emptyMessage");
+    const venueFilterEl = document.getElementById("venueFilter");
+    const statusFilterEl = document.getElementById("statusFilter");
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalVenue = document.getElementById("modalVenue");
+    const modalDate = document.getElementById("modalDate");
+    const modalStatus = document.getElementById("modalStatus");
+    const modalType = document.getElementById("modalType");
+    const modalDesc = document.getElementById("modalDesc");
+
+    let baseDate = new Date();
+
+    function toDate(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateRange(start, end) {
+      if (start === end) return start;
+      return `${start} ~ ${end}`;
+    }
+
+    function getMonthStart(date) {
+      return new Date(date.getFullYear(), date.getMonth(), 1);
+    }
+
+    function addMonths(date, amount) {
+      return new Date(date.getFullYear(), date.getMonth() + amount, 1);
+    }
+
+    function isSameDate(a, b) {
+      return (
+        a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate()
+      );
+    }
+
+    function eventMatchesFilters(event) {
+      const venueValue = venueFilterEl.value;
+      const statusValue = statusFilterEl.value;
+
+      if (venueValue !== "ALL" && event.venue !== venueValue) return false;
+      if (statusValue !== "ALL" && event.status !== statusValue) return false;
+
+      return true;
+    }
+
+    function getEventsForDate(dateObj) {
+      const target = dateObj.getTime();
+
+      return schedules.filter((event) => {
+        if (!eventMatchesFilters(event)) return false;
+
+        const start = toDate(event.start).setHours(0, 0, 0, 0);
+        const end = toDate(event.end).setHours(23, 59, 59, 999);
+
+        return target >= start && target <= end;
+      });
+    }
+
+    function getFilteredEventsInRange(startDate, endDate) {
+      return schedules.filter((event) => {
+        if (!eventMatchesFilters(event)) return false;
+
+        const eventStart = toDate(event.start);
+        const eventEnd = toDate(event.end);
+
+        return eventEnd >= startDate && eventStart <= endDate;
+      });
+    }
+
+    function renderMonth(monthDate) {
+      const today = new Date();
+      const year = monthDate.getFullYear();
+      const month = monthDate.getMonth();
+
+      const monthCard = document.createElement("section");
+      monthCard.className = "month-card";
+
+      const monthHead = document.createElement("div");
+      monthHead.className = "month-head";
+
+      const monthTitle = document.createElement("h2");
+      monthTitle.className = "month-title";
+      monthTitle.textContent = `${year}년 ${month + 1}월`;
+
+      monthHead.appendChild(monthTitle);
+      monthCard.appendChild(monthHead);
+
+      const grid = document.createElement("div");
+      grid.className = "calendar-grid";
+
+      weekdayLabels.forEach((label) => {
+        const w = document.createElement("div");
+        w.className = "weekday";
+        w.textContent = label;
+        grid.appendChild(w);
+      });
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const firstWeekday = firstDay.getDay();
+      const daysInMonth = lastDay.getDate();
+
+      const prevMonthLastDay = new Date(year, month, 0).getDate();
+
+      for (let i = 0; i < firstWeekday; i++) {
+        const day = document.createElement("div");
+        day.className = "day other-month";
+
+        const dayNumber = document.createElement("div");
+        dayNumber.className = "day-number";
+        dayNumber.textContent = prevMonthLastDay - firstWeekday + i + 1;
+
+        day.appendChild(dayNumber);
+        grid.appendChild(day);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const currentDate = new Date(year, month, d);
+        const day = document.createElement("div");
+        day.className = "day";
+
+        if (isSameDate(currentDate, today)) {
+          day.classList.add("today");
+        }
+
+        const dayNumber = document.createElement("div");
+        dayNumber.className = "day-number";
+        dayNumber.textContent = d;
+        day.appendChild(dayNumber);
+
+        const events = getEventsForDate(currentDate);
+
+        events.slice(0, 3).forEach((event) => {
+          const eventEl = document.createElement("div");
+          eventEl.className = `event ${event.status}`;
+          eventEl.innerHTML = `
+            <strong>${event.venue}</strong><br>
+            ${event.title}
+            <small>${statusLabelMap[event.status]}</small>
+          `;
+
+          eventEl.addEventListener("click", () => openModal(event));
+          day.appendChild(eventEl);
+        });
+
+        if (events.length > 3) {
+          const more = document.createElement("div");
+          more.style.fontSize = "11px";
+          more.style.color = "#666";
+          more.textContent = `+${events.length - 3}건 더보기`;
+          day.appendChild(more);
+        }
+
+        grid.appendChild(day);
+      }
+
+      const totalCellsUsed = firstWeekday + daysInMonth;
+      const remaining = (7 - (totalCellsUsed % 7)) % 7;
+
+      for (let i = 1; i <= remaining; i++) {
+        const day = document.createElement("div");
+        day.className = "day other-month";
+
+        const dayNumber = document.createElement("div");
+        dayNumber.className = "day-number";
+        dayNumber.textContent = i;
+
+        day.appendChild(dayNumber);
+        grid.appendChild(day);
+      }
+
+      monthCard.appendChild(grid);
+      return monthCard;
+    }
+
+    function renderCalendar() {
+      monthsEl.innerHTML = "";
+
+      const start = getMonthStart(baseDate);
+      const end = new Date(start.getFullYear(), start.getMonth() + 3, 0);
+
+      const filtered = getFilteredEventsInRange(start, end);
+      emptyMessageEl.style.display = filtered.length === 0 ? "block" : "none";
+
+      for (let i = 0; i < 3; i++) {
+        monthsEl.appendChild(renderMonth(addMonths(start, i)));
+      }
+    }
+
+    function openModal(event) {
+      modalTitle.textContent = event.title;
+      modalVenue.textContent = `공연장: ${event.venue}`;
+      modalDate.textContent = `일정: ${formatDateRange(event.start, event.end)}`;
+      modalStatus.textContent = `상태: ${statusLabelMap[event.status]}`;
+      modalType.textContent = `유형: ${event.type}`;
+      modalDesc.textContent = `설명: ${event.desc || "-"}`;
+      modalBackdrop.classList.add("show");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("show");
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      baseDate = addMonths(baseDate, -3);
+      renderCalendar();
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      baseDate = addMonths(baseDate, 3);
+      renderCalendar();
+    });
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      baseDate = new Date();
+      renderCalendar();
+    });
+
+    venueFilterEl.addEventListener("change", renderCalendar);
+    statusFilterEl.addEventListener("change", renderCalendar);
+
+    document.getElementById("closeModal").addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    renderCalendar();
+  </script>
+</body>
+</html>
